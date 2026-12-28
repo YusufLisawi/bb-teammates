@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-teammates",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Chat with a team of agents you make yourself. Each has a name, a job and a memory. They sit on top of your sidebar, with your threads sorted below.",
   "license": "MIT",
   "repository": {

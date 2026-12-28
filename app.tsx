@@ -8,7 +8,7 @@ import { ChatHeaderActions, ChatTitle } from "./src/app/ChatHeader.js";
 import { ChatPage } from "./src/app/ChatPage.js";
 import { TEAMMATE_TAB } from "./src/app/panelTab.js";
 import { REMINDERS_PANEL, RemindersPage } from "./src/app/RemindersPage.js";
-import { TeamBridge, useUnreadBadge } from "./src/app/TeamBlock.js";
+import { TeamBridge } from "./src/app/TeamBlock.js";
 import { LayoutEditor } from "./src/sidebar/LayoutEditor.js";
 import { Sidebar } from "./src/sidebar/Sidebar.js";
 
@@ -19,8 +19,9 @@ export default definePluginApp((app) => {
     icon: "teammates/team",
     path: "room",
     component: ChatPage,
+    // No entry in bb's navigation: the team in the sidebar is the way in.
+    experimental_hideFromNavigation: true,
     experimental_headerTitle: ChatTitle,
-    experimental_useBadge: useUnreadBadge,
     headerContent: ChatHeaderActions,
   });
 
@@ -32,6 +33,13 @@ export default definePluginApp((app) => {
     path: "reminders",
     component: RemindersPage,
     experimental_hideFromNavigation: true,
+  });
+
+  // The way in when bb shows another sidebar.
+  app.commands.register({
+    id: "open",
+    title: "Open Teammates",
+    run: ({ navigate }) => navigate.toPluginPanel("room"),
   });
 
   // A teammate's profile, in bb's right side panel.

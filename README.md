@@ -29,7 +29,7 @@ bb uses it by itself once the plugin is installed. From top to bottom:
 
 The sliders button at the top picks what shows and in what order. It can also turn bb's own page links into icon tiles.
 
-To go back to bb's own list, open **Settings → Appearance → Sidebar thread list** and pick **Thread list**. Your teammates then sit in a row above their chats.
+To go back to bb's own list, open **Settings → Appearance → Sidebar thread list** and pick **Thread list**. To reach your teammates from there, search bb for **Open Teammates**. They sit in a row above their chats.
 
 ## Teammates are folders
 

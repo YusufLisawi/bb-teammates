@@ -3,7 +3,7 @@
 // calls actions that TeamBridge, mounted app-wide, set. With another sidebar,
 // ChatSwitcher puts the same chats above the page instead.
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useBbNavigate, type ExperimentalBadge } from "@get-bb/plugin-sdk/app";
+import { useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./bits.js";
@@ -174,6 +174,10 @@ export function TeamBlock({ onNavigate }: { onNavigate: () => void }) {
   const busy = snapshot.members.some(
     (member) => member.busy || member.working > 0,
   );
+  const unread = [
+    ...snapshot.members.map((member) => dmChannel(member.id)),
+    ...snapshot.channels.map((group) => group.id),
+  ].reduce((sum, id) => sum + unreadIn(snapshot, id), 0);
   const { channel } = useUi();
   const [creatingFolder, setCreatingFolder] = useState(false);
 
@@ -192,6 +196,14 @@ export function TeamBlock({ onNavigate }: { onNavigate: () => void }) {
           Team
           {!open && busy ? (
             <span className="ml-1 size-1.5 animate-pulse rounded-full bg-blue-500" />
+          ) : null}
+          {!open && unread > 0 ? (
+            <span
+              aria-label={`${unread} unread`}
+              className="ml-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold tabular-nums leading-none text-primary-foreground"
+            >
+              {unread}
+            </span>
           ) : null}
         </button>
         <button
@@ -334,16 +346,6 @@ function ChatSwitcher() {
       </button>
     </nav>
   );
-}
-
-/** How many messages wait for you, on the page's entry in bb's navigation. */
-export function useUnreadBadge(): ExperimentalBadge | null {
-  const snapshot = useRoomSnapshot();
-  const count = [
-    ...snapshot.members.map((member) => `dm:${member.id}`),
-    ...snapshot.channels.map((channel) => channel.id),
-  ].reduce((sum, channel) => sum + unreadIn(snapshot, channel), 0);
-  return count > 0 ? { count, label: `${count} unread` } : null;
 }
 
 /** Mounted app-wide: keeps the room in sync and wires navigation for the list. */
