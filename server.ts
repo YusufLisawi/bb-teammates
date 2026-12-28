@@ -74,6 +74,7 @@ import {
 } from "./src/pace.js";
 import { DelegationStore } from "./src/server/delegations.js";
 import { onClock, setupLater, type Place } from "./src/server/later.js";
+import { sidebarContract, sidebarHandlers } from "./src/sidebar/server.js";
 import {
   Memory,
   openAiEmbedder,
@@ -373,7 +374,7 @@ export default async function plugin(bb: BbPluginApi) {
   let current = await settings.get();
   settings.onChange((next) => {
     current = next;
-    void refreshExtras();
+    void refreshProviders();
   });
 
   const store = new RoomStore(bb);
@@ -1185,7 +1186,7 @@ export default async function plugin(bb: BbPluginApi) {
   }
   /** The same, for a provider bb may have added since we last looked. */
   async function accessOn(member: Teammate, provider: string): Promise<Access> {
-    if (!providerModes.has(provider)) await refreshExtras();
+    if (!providerModes.has(provider)) await refreshProviders();
     return accessFor(member, provider);
   }
   /**
@@ -1397,7 +1398,7 @@ export default async function plugin(bb: BbPluginApi) {
     );
     const input = inputFor(prompt, trigger, waiting);
     if (!live && !providerDefaults.has(runsOn(member).provider))
-      await refreshExtras();
+      await refreshProviders();
     const { provider, model, reasoning } = runsOn(member);
     const permissionMode = await accessOn(
       member,
@@ -1736,7 +1737,7 @@ export default async function plugin(bb: BbPluginApi) {
       }
     }
   }
-  async function refreshExtras(): Promise<void> {
+  async function refreshProviders(): Promise<void> {
     try {
       const all = (await bb.sdk.providers.list()).filter(
         (provider) => provider.available,
@@ -1752,6 +1753,8 @@ export default async function plugin(bb: BbPluginApi) {
     } catch (error) {
       bb.log.debug?.(`couldn't list providers: ${String(error)}`);
     }
+  }
+  async function refreshExtras(): Promise<void> {
     try {
       const { plugins } = await bb.sdk.plugins.list();
       const on = (id: string) =>
@@ -2575,7 +2578,21 @@ export default async function plugin(bb: BbPluginApi) {
       message: error instanceof Error ? error.message : String(error),
     });
 
-  bb.rpc.register(rpcContract, {
+  /** Whose sidebar bb shows, as the user set it. */
+  async function sidebarPick(): Promise<"ours" | "automatic" | "other"> {
+    try {
+      const pick = (await bb.sdk.system.uiPreferences.list()).preferences[
+        "sidebar.threadListProvider"
+      ]?.value;
+      if (!pick || pick === "__automatic__") return "automatic";
+      return pick.startsWith("teammates/") ? "ours" : "other";
+    } catch {
+      return "automatic";
+    }
+  }
+
+  bb.rpc.register({ ...rpcContract, ...sidebarContract }, {
+    ...sidebarHandlers(bb),
     viewing: ({ channel, open }) => {
       if (open) viewing.set(channel, Date.now());
       else viewing.delete(channel);
@@ -2865,8 +2882,9 @@ export default async function plugin(bb: BbPluginApi) {
       route(message);
       return message;
     },
-    team_state: () => ({
+    team_state: async () => ({
       agentsDir,
+      sidebar: await sidebarPick(),
       hostId,
       projectId: personalProjectId,
       defaults: {
@@ -4932,9 +4950,12 @@ export default async function plugin(bb: BbPluginApi) {
     .then((config) => config.primaryHostId ?? null)
     .catch(() => null);
   await refreshExtras();
+  // A bb that just started can take half a minute to answer this.
+  void refreshProviders();
   const timer = setInterval(() => {
     void refreshProjects();
     void refreshExtras();
+    void refreshProviders();
   }, 10 * 60_000);
   bb.onDispose(() => clearInterval(timer));
   later.start();

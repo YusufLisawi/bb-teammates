@@ -1,14 +1,35 @@
 # Teammates
 
-A [bb](https://getbb.app) plugin: chat with a team of agents you make yourself. Each has a name, a job, a personality and a memory. They do the work in ordinary bb threads and come back with the result.
+A [bb](https://getbb.app) plugin: chat with a team of agents you make yourself. Each has a name, a job, a personality and a memory. They do the work in ordinary bb threads and come back with the result. The plugin also brings its own sidebar: your team on top, your threads sorted below.
+
+![A chat with Kai, with the team and the threads in the sidebar](screenshots/chat.png)
+
+## Install
+
+```sh
+bb plugin install https://github.com/YusufLisawi/bb-teammates
+```
 
 ## Start
 
-1. Install the plugin and open **Teammates** in bb's navigation.
+1. Install the plugin. Your team shows up at the top of the sidebar.
 2. Say hello to Nora, the manager, or pick Kai (developer) or Ada (research and writing).
 3. Press **New teammate** to make your own: a name, what they do, a look, and how they should work.
 
 You need an agent provider set up in bb, such as Claude Code or Codex. Teammates and the jobs they start use your plan or API credit.
+
+## The sidebar
+
+bb uses it by itself once the plugin is installed. From top to bottom:
+
+- **Team**: your teammates, channels and reminders. Click the title to fold it. Hover it for a new folder, teammate or channel.
+- **Needs attention**, **In progress** and **Done**: threads that wait for you, run, or finished and aren't read yet.
+- **Pinned**: threads you want close by.
+- **Projects**: a folder per project, with its threads. Right-click (or hold, on a phone) a project to make folders inside it, and a thread to move, pin, rename or archive it. Drag threads to reorder or move them.
+
+The sliders button at the top picks what shows and in what order. It can also turn bb's own page links into icon tiles.
+
+To go back to bb's own list, open **Settings → Appearance → Sidebar thread list** and pick **Thread list**. Your teammates then sit in a row above their chats.
 
 ## Teammates are folders
 
@@ -69,6 +90,8 @@ To add a provider, copy the closest file in `src/server/voice/`, add it to the l
 Chats, jobs and reminders are in the plugin's own database on your bb server.
 
 ## Develop
+
+The chats are in `src/app`, the sidebar in `src/sidebar`, and the server half in `server.ts` and `src/server`.
 
 ```sh
 npm install

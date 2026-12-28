@@ -1,7 +1,7 @@
 {
   "name": "bb-plugin-teammates",
-  "version": "0.1.0",
-  "description": "Chat with a team of agents you make yourself: each has a name, a job and a memory, and does the work in bb threads.",
+  "version": "0.2.0",
+  "description": "Chat with a team of agents you make yourself. Each has a name, a job and a memory. They sit on top of your sidebar, with your threads sorted below.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -9,13 +9,13 @@
   },
   "type": "module",
   "keywords": [
-    "bb-plugin",
     "agent-team",
     "chat",
     "delegation",
     "multi-agent",
     "voice",
-    "reminders"
+    "reminders",
+    "sidebar"
   ],
   "engines": {
     "bb": ">=0.51",
@@ -23,7 +23,7 @@
   },
   "bb": {
     "name": "Teammates",
-    "description": "Chat with a team of agents you make yourself: each has a name, a job and a memory, and does the work in bb threads.",
+    "description": "Chat with a team of agents you make yourself. Each has a name, a job and a memory. They sit on top of your sidebar, with your threads sorted below.",
     "branding": {
       "icon": "./icon.svg",
       "experimental_icons": {
@@ -34,17 +34,6 @@
     "app": "./app.tsx",
     "skills": [
       "skills"
-    ]
-  },
-  "bbMarketplace": {
-    "category": "agents-and-providers",
-    "secondaryCategories": [
-      "tasks-and-workflows"
-    ],
-    "screenshots": [
-      "./screenshots/chat.png",
-      "./screenshots/new-teammate.png",
-      "./screenshots/profile.png"
     ]
   },
   "scripts": {

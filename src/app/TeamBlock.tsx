@@ -1,14 +1,17 @@
-// The list in bb's sidebar while the Teammates page is open: a row per teammate (their direct chat) and the
-// channels you made. It reads the shared room store and calls actions that
-// TeamBridge, mounted app-wide, set.
-import { useEffect, useState } from "react";
+// The team at the top of the sidebar (src/sidebar): a row per teammate (their
+// direct chat) and the channels you made. It reads the shared room store and
+// calls actions that TeamBridge, mounted app-wide, set. With another sidebar,
+// ChatSwitcher puts the same chats above the page instead.
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useBbNavigate, type ExperimentalBadge } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
+import { Avatar } from "./bits.js";
 import { CallHost } from "./CallHost.js";
 import { ChannelDialog } from "./ChannelDialog.js";
 import { ChatList, type FolderActions } from "./ChatList.js";
 import {
+  dmChannel,
   subPathFor,
   teamAction,
   unreadIn,
@@ -18,8 +21,10 @@ import {
 import { LaterIcon } from "./glyphs.js";
 import { NewTeammateDialog } from "./NewTeammate.js";
 import { openFileFromAnywhere, setUi, useUi } from "./uiState.js";
+import { sidebarSeen } from "../sidebar/seen.js";
 
 let openChat: (channel: string) => void = () => undefined;
+let openReminders: () => void = () => undefined;
 
 const folderActions: FolderActions = {
   move: (agentId, folder, index) =>
@@ -145,62 +150,189 @@ function RemindersRow({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-const ICON_BUTTON =
-  "grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground pointer-coarse:size-10";
+const OPEN_KEY = "teammates:sidebar-open:v1";
 
-export function TeamList() {
+export function TeamBlock({ onNavigate }: { onNavigate: () => void }) {
   const snapshot = useRoomSnapshot();
+  const [open, setOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(OPEN_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () => {
+    setOpen((value) => {
+      try {
+        window.localStorage.setItem(OPEN_KEY, value ? "0" : "1");
+      } catch {
+        // Only the remembered state is lost.
+      }
+      return !value;
+    });
+  };
+  const busy = snapshot.members.some(
+    (member) => member.busy || member.working > 0,
+  );
   const { channel } = useUi();
-  const navigate = useBbNavigate();
   const [creatingFolder, setCreatingFolder] = useState(false);
-  const add = (kind: "teammate" | "channel") =>
-    setUi({ adding: true, addKind: kind, addTo: null });
 
   return (
-    <div className="px-2 pb-6 pt-1">
-      <div className="mb-1 flex h-8 items-center px-2">
-        <span className="flex-1 text-sm font-medium">Your team</span>
+    <div className="mb-2">
+      <div className="group flex h-7 items-center px-2">
         <button
           type="button"
-          onClick={() => setCreatingFolder(true)}
+          onClick={toggle}
+          className="flex flex-1 items-center gap-1 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground"
+        >
+          <Icon
+            name={open ? "ChevronDown" : "ChevronRight"}
+            className="size-3"
+          />
+          Team
+          {!open && busy ? (
+            <span className="ml-1 size-1.5 animate-pulse rounded-full bg-blue-500" />
+          ) : null}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCreatingFolder(true);
+            if (!open) toggle();
+          }}
           aria-label="New folder"
           title="New folder"
-          className={ICON_BUTTON}
+          className="grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 hover:bg-sidebar-accent hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:size-9 pointer-coarse:opacity-100"
         >
-          <Icon name="FolderPlus" className="size-4" />
+          <Icon name="FolderPlus" className="size-3.5" />
         </button>
         <button
           type="button"
-          onClick={() => add("teammate")}
+          onClick={() =>
+            setUi({ adding: true, addKind: "teammate", addTo: null })
+          }
           aria-label="New teammate or channel"
           title="New teammate or channel"
-          className={ICON_BUTTON}
+          className="grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 hover:bg-sidebar-accent hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:size-9 pointer-coarse:opacity-100"
         >
-          <Icon name="Plus" className="size-4" />
+          <Icon name="Plus" className="size-3.5" />
         </button>
       </div>
-      {creatingFolder ? (
+      {open && creatingFolder ? (
         <NewFolderRow onDone={() => setCreatingFolder(false)} />
       ) : null}
-      <RemindersRow onOpen={() => navigate.toPluginPanel("reminders")} />
-      <ChatList
-        snapshot={snapshot}
-        activeChannel={channel}
-        actions={folderActions}
-        onNewChannel={() => add("channel")}
-        onOpen={(chat) =>
-          navigate.toPluginPanel("room", { subPath: subPathFor(chat) })
-        }
-      />
+      {open ? (
+        <RemindersRow
+          onOpen={() => {
+            openReminders();
+            onNavigate();
+          }}
+        />
+      ) : null}
+      {open ? (
+        <ChatList
+          snapshot={snapshot}
+          activeChannel={channel}
+          actions={folderActions}
+          onNewChannel={() =>
+            setUi({ adding: true, addKind: "channel", addTo: null })
+          }
+          onOpen={(channel) => {
+            openChat(channel);
+            onNavigate();
+          }}
+        />
+      ) : null}
+      {open && snapshot.members.length > 0 && snapshot.members.length <= 3 ? (
+        <button
+          type="button"
+          onClick={() =>
+            setUi({ adding: true, addKind: "teammate", addTo: null })
+          }
+          className="mt-0.5 flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground pointer-coarse:h-11"
+        >
+          <Icon name="UserRoundPlus" className="size-4 shrink-0" />
+          New teammate
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The chats in a row above the page, for when bb shows another sidebar. */
+function ChatSwitcher() {
+  const snapshot = useRoomSnapshot();
+  const seen = useSyncExternalStore(sidebarSeen.subscribe, sidebarSeen.get);
+  const { channel } = useUi();
+  const chip = (active: boolean) =>
+    cn(
+      "flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors hover:bg-accent pointer-coarse:h-11",
+      active ? "border-border bg-accent font-medium" : "border-transparent",
+    );
+  const unread = (id: string) =>
+    unreadIn(snapshot, id) > 0 ? (
+      <span className="size-1.5 rounded-full bg-primary" aria-label="Unread" />
+    ) : null;
+  const ours =
+    snapshot.sidebar === "ours" || (snapshot.sidebar === "automatic" && seen);
+  if (!snapshot.loaded || ours) return null;
+  return (
+    <nav
+      aria-label="Chats"
+      className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-3 py-1.5"
+    >
+      {snapshot.members.map((member) => {
+        const id = dmChannel(member.id);
+        return (
+          <button
+            key={id}
+            type="button"
+            title={member.role}
+            onClick={() => openChat(id)}
+            className={chip(channel === id)}
+          >
+            <Avatar
+              member={member}
+              size={20}
+              busy={member.busy || member.working > 0}
+            />
+            {member.name}
+            {unread(id)}
+          </button>
+        );
+      })}
+      {snapshot.channels.map((group) => (
+        <button
+          key={group.id}
+          type="button"
+          onClick={() => openChat(group.id)}
+          className={chip(channel === group.id)}
+        >
+          #{group.name}
+          {unread(group.id)}
+        </button>
+      ))}
       <button
         type="button"
-        onClick={() => add("teammate")}
-        className="mt-1 flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground pointer-coarse:h-11"
+        onClick={() => openReminders()}
+        aria-label="Reminders"
+        title="Reminders"
+        className={chip(false)}
       >
-        <Icon name="UserRoundPlus" className="size-4 shrink-0" />
-        New teammate
+        <LaterIcon className="size-4 text-muted-foreground" />
       </button>
-    </div>
+      <button
+        type="button"
+        onClick={() =>
+          setUi({ adding: true, addKind: "teammate", addTo: null })
+        }
+        aria-label="New teammate or channel"
+        title="New teammate or channel"
+        className={chip(false)}
+      >
+        <Icon name="Plus" className="size-4 text-muted-foreground" />
+      </button>
+    </nav>
   );
 }
 
@@ -222,6 +354,7 @@ export function TeamBridge() {
   useEffect(() => {
     openChat = (channel) =>
       navigate.toPluginPanel("room", { subPath: subPathFor(channel) });
+    openReminders = () => navigate.toPluginPanel("reminders");
   }, [navigate]);
   // "New teammate" from the list opens here;
   // the live call runs here too, so it outlives the chat page.
@@ -245,5 +378,15 @@ export function TeamBridge() {
         onCreated={(_file, id) => openChat(`dm:${id}`)}
       />
     </>
+  );
+}
+
+/** A page of this plugin, with the chats above it when the sidebar lacks them. */
+export function WithChats({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      <ChatSwitcher />
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+    </div>
   );
 }

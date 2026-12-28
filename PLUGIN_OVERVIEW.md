@@ -4,6 +4,7 @@ You talk to a small team instead of juggling threads. Each teammate has a name, 
 
 - **Three teammates to start with**: Nora (manager), Kai (developer) and Ada (research and writing). Change them, delete them, or press **+** to make your own.
 - **Your own agents in a minute**: pick a name, a job, a look, instructions, skills, and which model they use.
+- **A sidebar with your team on top**, and your threads below: what needs you, what's running, what's done, and a folder per project. You choose what shows, and one setting brings bb's own list back.
 - **A chat with each one**, plus channels for a few of them together. Files and pictures they share open beside the chat.
 - **Short, clear answers**, with buttons when a tap can answer their question. What agents say to each other stays out of your way.
 - **Work you can follow**: a card shows every job a teammate runs, by project, with live status.

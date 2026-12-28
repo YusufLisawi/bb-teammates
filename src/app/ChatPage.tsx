@@ -62,6 +62,7 @@ import { LaterButton, LaterMenus, LaterTag, Reminder } from "./Later.js";
 import { LiveVoice, TeamKeyframes } from "./LiveVoice.js";
 import { ReplyIcon } from "./glyphs.js";
 import { TEAMMATE_TAB } from "./panelTab.js";
+import { WithChats } from "./TeamBlock.js";
 
 const GROUP_MS = 5 * 60_000;
 /** To tap in a chat that has nothing in it yet. */
@@ -612,9 +613,11 @@ function Asides({
 /** A chat, with the one reminder menu its messages share. */
 export function ChatPage(props: PluginNavPanelProps) {
   return (
-    <LaterMenus chat={props.subPath}>
-      <Chat {...props} />
-    </LaterMenus>
+    <WithChats>
+      <LaterMenus chat={props.subPath}>
+        <Chat {...props} />
+      </LaterMenus>
+    </WithChats>
   );
 }
 
@@ -1166,7 +1169,7 @@ function Chat({ subPath }: PluginNavPanelProps) {
       <div className="grid h-full place-items-center text-sm text-muted-foreground">
         <div className="text-center">
           {channel === ROOM
-            ? "Pick a chat in the sidebar."
+            ? "Pick a chat."
             : channel.startsWith("ch:")
               ? "This channel was deleted."
               : "That teammate isn't on the team anymore."}

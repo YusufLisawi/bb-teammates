@@ -443,6 +443,8 @@ export const rpcContract = defineRpcContract({
       hostId: z.string().nullable(),
       /** The personal project the teammates' threads live in. */
       projectId: z.string().nullable(),
+      /** Which sidebar the user picked in bb: "ours", "automatic" or "other". */
+      sidebar: z.enum(["ours", "automatic", "other"]),
       /** The provider, model and reasoning a teammate without their own uses. */
       defaults: z.object({
         provider: z.string().nullable(),

@@ -52,6 +52,8 @@ export interface RoomSnapshot {
   later: Later[];
   /** What a teammate without their own provider and model runs on. */
   defaults: { provider: string | null; model: string | null; reasoning: string | null };
+  /** Which sidebar the user picked in bb. */
+  sidebar: "ours" | "automatic" | "other";
   agentsDir: string;
   hostId: string | null;
   projectId: string | null;
@@ -102,6 +104,7 @@ const room = (() => {
     asks: [],
     later: [],
     defaults: { provider: null, model: null, reasoning: null },
+    sidebar: "automatic",
     latest: cache.latest ?? {},
     read: cached<Record<string, number>>(READ_KEY, {}),
     agentsDir: "",
@@ -257,6 +260,7 @@ const room = (() => {
       asks: state.asks ?? [],
       later: withActed(state.later ?? [], started),
       defaults: state.defaults,
+      sidebar: state.sidebar ?? "automatic",
       latest: Object.fromEntries(
         state.latest.map((message) => [message.channel, message]),
       ),

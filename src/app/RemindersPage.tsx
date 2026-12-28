@@ -1,6 +1,6 @@
 // Your reminders in one place: messages you saved for later in any chat, and
-// what you asked teammates to remind you of. Their own jobs stay folded below. Opened from the Team
-// block, where the row shows what's waiting for you.
+// what you asked teammates to remind you of. Their own jobs stay folded below.
+// Opened from the team in the sidebar, where the row shows what's waiting.
 import { useEffect, useState, type ReactNode } from "react";
 import { useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
@@ -11,6 +11,7 @@ import { Avatar } from "./bits.js";
 import { subPathFor, useRoom } from "./data.js";
 import { LaterMenus, LaterRow } from "./Later.js";
 import { ScheduleRow, stateOf, useSchedules, type Schedule } from "./Schedules.js";
+import { WithChats } from "./TeamBlock.js";
 import { setUi } from "./uiState.js";
 
 /** Its own page, opened from the Team block. */
@@ -166,61 +167,63 @@ export function RemindersPage() {
   const nothing = open.length === 0 && active.length === 0;
   const LIST = "flex flex-col gap-1.5";
   return (
-    <LaterMenus chat="reminders">
-      <div className="h-full min-h-0 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-12 pt-5">
-          <Group title="Waiting for you" count={waiting.length} tone="waiting">
-            <ul className={LIST}>{waiting.map(saved)}</ul>
-          </Group>
-          <Group title="Coming up" count={coming.length}>
-            <ul className={LIST}>
-              {coming.map((entry) =>
-                entry.saved ? saved(entry.saved) : job(entry.job),
-              )}
-            </ul>
-          </Group>
-          <Group title="Repeating" count={repeating.length}>
-            <ul className={LIST}>{repeating.map(job)}</ul>
-          </Group>
-          {loading ? (
-            <div
-              aria-label="Loading reminders"
-              className="h-14 animate-pulse rounded-2xl bg-muted/40"
-            />
-          ) : nothing && !error ? (
-            <div className="py-12 text-center">
-              <Icon
-                name="Clock"
-                className="mx-auto size-6 text-muted-foreground"
+    <WithChats>
+      <LaterMenus chat="reminders">
+        <div className="h-full min-h-0 overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-12 pt-5">
+            <Group title="Waiting for you" count={waiting.length} tone="waiting">
+              <ul className={LIST}>{waiting.map(saved)}</ul>
+            </Group>
+            <Group title="Coming up" count={coming.length}>
+              <ul className={LIST}>
+                {coming.map((entry) =>
+                  entry.saved ? saved(entry.saved) : job(entry.job),
+                )}
+              </ul>
+            </Group>
+            <Group title="Repeating" count={repeating.length}>
+              <ul className={LIST}>{repeating.map(job)}</ul>
+            </Group>
+            {loading ? (
+              <div
+                aria-label="Loading reminders"
+                className="h-14 animate-pulse rounded-2xl bg-muted/40"
               />
-              <p className="mt-3 text-sm">Nothing to remember right now</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Tap the clock on a message, or tell a teammate “remind me
-                tomorrow at 9”.
+            ) : nothing && !error ? (
+              <div className="py-12 text-center">
+                <Icon
+                  name="Clock"
+                  className="mx-auto size-6 text-muted-foreground"
+                />
+                <p className="mt-3 text-sm">Nothing to remember right now</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Tap the clock on a message, or tell a teammate “remind me
+                  tomorrow at 9”.
+                </p>
+              </div>
+            ) : null}
+            {error ? (
+              <p role="alert" className="px-1 text-xs text-destructive">
+                Couldn’t load your teammates’ reminders: {error}
               </p>
-            </div>
-          ) : null}
-          {error ? (
-            <p role="alert" className="px-1 text-xs text-destructive">
-              Couldn’t load your teammates’ reminders: {error}
-            </p>
-          ) : null}
-          {old.length > 0 || theirs.length > 0 ? (
-            <div className="flex flex-col gap-1">
-              <Folded title="Finished reminders" count={old.length}>
-                {old.map(job)}
-              </Folded>
-              <Folded
-                title="Your agents’ own jobs"
-                count={theirs.length}
-                note="They run by themselves. Nothing for you to do."
-              >
-                {theirs.map(job)}
-              </Folded>
-            </div>
-          ) : null}
+            ) : null}
+            {old.length > 0 || theirs.length > 0 ? (
+              <div className="flex flex-col gap-1">
+                <Folded title="Finished reminders" count={old.length}>
+                  {old.map(job)}
+                </Folded>
+                <Folded
+                  title="Your agents’ own jobs"
+                  count={theirs.length}
+                  note="They run by themselves. Nothing for you to do."
+                >
+                  {theirs.map(job)}
+                </Folded>
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </LaterMenus>
+      </LaterMenus>
+    </WithChats>
   );
 }
